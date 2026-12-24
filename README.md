@@ -12,3 +12,10 @@ A **snapshot of the game's scripts** (Roblox Studio is the source of truth) plus
 - `StarterPlayer/StarterPlayerScripts/StoreUI` - coins panel, hints, upgrades window, sounds
 
 The store itself (floor, walls, shelves, checkout, queue marks) and the `StoreEvent` RemoteEvent live in the Roblox place and are not exported.
+
+## Game passes
+
+- **2x Coins** (99 Robux) doubles every coin payout.
+- **Auto Cashier** (149 Robux) rings up the front customer automatically every 5 seconds.
+
+The owner and Studio get both passes free (`OWNER_TESTS_FREE` in `StoreConfig`) so testing never spends Robux.

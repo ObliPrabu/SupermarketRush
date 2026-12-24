@@ -1,5 +1,6 @@
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
+local MarketplaceService = game:GetService("MarketplaceService")
 local CFG = require(RS:WaitForChild("StoreConfig"))
 local event = RS:WaitForChild("StoreEvent")
 local player = Players.LocalPlayer
@@ -40,12 +41,12 @@ local carryLabel = text(top, UDim2.new(1, -16, 0, 22), UDim2.fromOffset(10, 36),
 local hint = Instance.new("TextLabel")
 hint.AnchorPoint = Vector2.new(0.5, 0)
 hint.Position = UDim2.new(0.5, 0, 0, 10)
-hint.Size = UDim2.fromOffset(380, 34)
+hint.Size = UDim2.fromOffset(470, 34)
 hint.BackgroundColor3 = Color3.fromRGB(30, 30, 45)
 hint.BackgroundTransparency = 0.15
 hint.TextColor3 = Color3.new(1, 1, 1)
 hint.Font = Enum.Font.FredokaOne
-hint.TextSize = 18
+hint.TextSize = 16
 hint.TextWrapped = true
 hint.Parent = gui
 Instance.new("UICorner", hint).CornerRadius = UDim.new(0, 10)
@@ -96,10 +97,10 @@ open.Text = "UPGRADES"
 open.Parent = gui
 Instance.new("UICorner", open).CornerRadius = UDim.new(0, 10)
 
-local panel = box(gui, UDim2.fromOffset(330, 250), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(35, 35, 55))
+local panel = box(gui, UDim2.fromOffset(330, 380), UDim2.fromScale(0.5, 0.5), Color3.fromRGB(35, 35, 55))
 panel.AnchorPoint = Vector2.new(0.5, 0.5)
 panel.Visible = false
-local limit = Instance.new("UISizeConstraint", panel) limit.MaxSize = Vector2.new(330, 250)
+local limit = Instance.new("UISizeConstraint", panel) limit.MaxSize = Vector2.new(330, 380)
 text(panel, UDim2.new(1, -20, 0, 34), UDim2.fromOffset(14, 6), "UPGRADES", 26, Color3.fromRGB(255, 215, 50))
 local close = Instance.new("TextButton")
 close.Size = UDim2.fromOffset(34, 30)
@@ -134,7 +135,40 @@ for i, key in CFG.Order do
 	rows[key] = { info = info, buy = buy }
 end
 
+-- game pass rows
+local passRows = {}
+local passes = {
+	{ attr = "Has2x", id = CFG.PASS_2X, name = "2x Coins", info = "Double coins forever", price = 99 },
+	{ attr = "HasAuto", id = CFG.PASS_AUTO, name = "Auto Cashier", info = "Rings up customers for you", price = 149 },
+}
+for i, pz in passes do
+	local row = box(panel, UDim2.new(1, -24, 0, 56), UDim2.fromOffset(12, 48 + (#CFG.Order + i - 1) * 64), Color3.fromRGB(80, 60, 110))
+	text(row, UDim2.new(1, -110, 0, 26), UDim2.fromOffset(10, 4), pz.name, 17, Color3.fromRGB(255, 215, 50))
+	text(row, UDim2.new(1, -110, 0, 22), UDim2.fromOffset(10, 29), pz.info, 14, Color3.fromRGB(210, 200, 230))
+	local buy = Instance.new("TextButton")
+	buy.AnchorPoint = Vector2.new(1, 0.5)
+	buy.Position = UDim2.new(1, -8, 0.5, 0)
+	buy.Size = UDim2.fromOffset(92, 40)
+	buy.BackgroundColor3 = Color3.fromRGB(240, 170, 40)
+	buy.TextColor3 = Color3.new(1, 1, 1)
+	buy.Font = Enum.Font.FredokaOne
+	buy.TextSize = 16
+	buy.Text = "R$" .. pz.price
+	buy.Parent = row
+	Instance.new("UICorner", buy).CornerRadius = UDim.new(0, 8)
+	buy.Activated:Connect(function()
+		if not player:GetAttribute(pz.attr) then MarketplaceService:PromptGamePassPurchase(player, pz.id) end
+	end)
+	passRows[pz.attr] = buy
+end
+
 local function refresh()
+	for attr, b in passRows do
+		if player:GetAttribute(attr) then
+			b.Text = "OWNED"
+			b.BackgroundColor3 = Color3.fromRGB(110, 110, 120)
+		end
+	end
 	coinLabel.Text = "$ " .. coins.Value
 	local lvl = player:GetAttribute("CarryLevel") or 1
 	carryLabel.Text = ("Carrying %d/%d"):format(player:GetAttribute("Carry") or 0, CFG.carryMax(lvl))
@@ -162,6 +196,6 @@ local function refresh()
 	end
 end
 coins.Changed:Connect(refresh)
-for _, a in { "Carry", "CarryLevel", "EarnLevel", "SpeedLevel" } do player:GetAttributeChangedSignal(a):Connect(refresh) end
+for _, a in { "Carry", "CarryLevel", "EarnLevel", "SpeedLevel", "Has2x", "HasAuto" } do player:GetAttributeChangedSignal(a):Connect(refresh) end
 workspace:GetAttributeChangedSignal("Waiting"):Connect(refresh)
 refresh()

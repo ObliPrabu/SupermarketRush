@@ -2,6 +2,8 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local DataStoreService = game:GetService("DataStoreService")
 local PhysicsService = game:GetService("PhysicsService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local RunService = game:GetService("RunService")
 local CFG = require(RS:WaitForChild("StoreConfig"))
 local event = RS:WaitForChild("StoreEvent")
 
@@ -62,6 +64,16 @@ local function onPlayer(player)
 		end
 	end
 	ls.Parent = player
+	-- game passes
+	local free = CFG.OWNER_TESTS_FREE and (RunService:IsStudio() or player.UserId == game.CreatorId)
+	for attr, id in { Has2x = CFG.PASS_2X, HasAuto = CFG.PASS_AUTO } do
+		local owns = free
+		if not owns then
+			local ok, res = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, player.UserId, id)
+			owns = ok and res
+		end
+		player:SetAttribute(attr, owns == true)
+	end
 	player:GetAttributeChangedSignal("Carry"):Connect(function()
 		local box = player.Character and player.Character:FindFirstChild("CarryBox")
 		if box then box.Transparency = (player:GetAttribute("Carry") or 0) > 0 and 0 or 1 end
@@ -97,6 +109,7 @@ local function pay(player, amount)
 	local ls = player:FindFirstChild("leaderstats")
 	if not ls then return 0 end
 	local mult = CFG.mult(player:GetAttribute("EarnLevel") or 1)
+	if player:GetAttribute("Has2x") then mult *= 2 end
 	local n = math.floor(amount * mult + 0.5)
 	ls.Coins.Value += n
 	return n
@@ -304,7 +317,7 @@ task.spawn(function()
 	end
 end)
 
-register.ProximityPrompt.Triggered:Connect(function(player)
+local function serveFront(player)
 	local front = queue[1]
 	if not (front and front.ready) then return end
 	table.remove(queue, 1)
@@ -314,6 +327,24 @@ register.ProximityPrompt.Triggered:Connect(function(player)
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then ls.Served.Value += 1 end
 	toast(player, "+" .. got .. " coins!")
+end
+register.ProximityPrompt.Triggered:Connect(serveFront)
+
+-- Auto Cashier game pass: a player who owns it gets the front customer rung up automatically
+task.spawn(function()
+	while task.wait(5) do
+		local owners = {}
+		for _, p in Players:GetPlayers() do
+			if p:GetAttribute("HasAuto") then table.insert(owners, p) end
+		end
+		if #owners > 0 then serveFront(owners[math.random(#owners)]) end
+	end
+end)
+
+MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(player, passId, purchased)
+	if not purchased then return end
+	if passId == CFG.PASS_2X then player:SetAttribute("Has2x", true) toast(player, "2x Coins unlocked!")
+	elseif passId == CFG.PASS_AUTO then player:SetAttribute("HasAuto", true) toast(player, "Auto Cashier unlocked!") end
 end)
 
 -- spawner: faster with more players
